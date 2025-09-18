@@ -34,7 +34,7 @@ pub fn check_the_args(args : &[&str]) -> (String , bool, bool , bool , bool , Ve
     
     let mut dirs_for_ls: Vec<String> = Vec::new();
 
-    let checker = args.into_iter().any(|s| s.is_empty() );
+    let checker = args.into_iter().all(|s| s.is_empty() );
 
     let mut res: Vec<String> = Vec::new();
 

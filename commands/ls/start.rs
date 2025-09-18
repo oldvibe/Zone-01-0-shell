@@ -25,7 +25,10 @@ pub fn start(args: &[&str]) -> io::Result<()> {
 
     let origine_dir: String;
 
-    let cwd = env::current_dir().unwrap();
+    let cwd = match env::current_dir() {
+        Ok(data) => data,
+        Err(_) => {return Err(io::Error::new(ErrorKind::Other, "error to get current_dir in start.rs".to_string() + "\n"))},
+    };
 
     if let Some(s) = cwd.to_str() {
         origine_dir = s.to_string();
@@ -58,7 +61,7 @@ pub fn start(args: &[&str]) -> io::Result<()> {
                 Ok(res) => res,
                 Err(e) => return Err(io::Error::new(ErrorKind::Other, format!("{}\n", e))) ,
             };
-            res.push(data_from_print);
+            res.push(data_from_print.trim().to_string());
             res.push("\n".to_string());
         } else {
             res.push(is_files.join(" "));
@@ -80,7 +83,7 @@ pub fn start(args: &[&str]) -> io::Result<()> {
             }
             if is_l {
                 let _ = match advanced_ls(is_a, is_f, i.to_string()){
-                    Ok(data) => res.push(data),
+                    Ok(data) => res.push(data.trim().to_string()),
                     Err(e) => res.push(format!("{}" , e)),
                 };
 
@@ -90,7 +93,7 @@ pub fn start(args: &[&str]) -> io::Result<()> {
 
             } else {
                 let _ = match simple_ls(is_a, is_f, i.to_string()) {
-                    Ok(data) => res.push(data),
+                    Ok(data) => res.push(data.trim().to_string()),
                     Err(e) => res.push(format!("{}" , e)),
                 };
 
@@ -102,6 +105,17 @@ pub fn start(args: &[&str]) -> io::Result<()> {
             res.push("\n".to_string());
         }
     }
-    print!("{}" , res.join(""));
+
+
+    let checker = res.clone().into_iter().all(|s| s.trim().is_empty() );
+    if checker {
+        return Ok(());
+    }
+    
+    if res.is_empty()  || res.len() == 0 {
+        return Ok(());
+    } else {
+        print!("{}" , res.join(""));
+    }
     Ok(())
 }

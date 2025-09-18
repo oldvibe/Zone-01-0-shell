@@ -375,7 +375,7 @@ pub fn advanced_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String
     }
 
     if result.is_empty() {
-        return Ok("".into());
+        return Ok(format!("total {}\n" , total/2));
     }
 
     let res = match  my_print(is_a , result) {
@@ -383,7 +383,7 @@ pub fn advanced_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String
         Err(e) => return Err(format!("error: {}" , e)),
     };
 
-    Ok(format!("total {}\n" , total/2) + &res.trim())
+    Ok(format!("total {}" , total/2) + &res.trim())
 }
 
 
@@ -535,15 +535,22 @@ pub fn advanced_ls_for_files(is_f: bool , file: String) ->  Result<(String,  Str
         let size: u64 = meta.len();
         
       
+    let modified: SystemTime = match meta.modified() {
+        Ok(modif) => modif,
+        Err(e) => return Err(format!("error: {} error in meta.modified()", e)),
+    };
     
-        let modified: SystemTime = match meta.modified(){
-            Ok(modif) => modif,
-            Err(e) => return Err(format!("error: {} error in meta.modified()" , e)),
-        };
-        
-        let mut datetime: DateTime<Local> = DateTime::<Local>::from(modified);
-        datetime = datetime + Duration::hours(1);
-        let time_str = datetime.format("%b %d %H:%M").to_string();
+    let datetime: DateTime<Local> = DateTime::<Local>::from(modified);
+    
+    let now = Local::now();
+
+    let six_months = Duration::days(365 / 2);
+    
+    let time_str = if (now - datetime).abs() > six_months {
+        datetime.format("%b %e  %Y").to_string()
+    } else {
+        datetime.format("%b %e %H:%M").to_string()
+    };
                
         if file_type == "c" || file_type == "b" {
             let mut has_xattr = false;

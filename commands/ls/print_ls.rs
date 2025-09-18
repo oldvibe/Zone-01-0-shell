@@ -21,7 +21,7 @@ pub fn my_print(is_a: bool , mut res: Vec<(String, String, u64, String, String, 
         });
     } else {
         res.sort_by(|a, b| {
-            a.1.to_ascii_lowercase().cmp(&b.1.to_ascii_lowercase())
+            a.9.to_ascii_lowercase().cmp(&b.9.to_ascii_lowercase())
         });
     }
 
