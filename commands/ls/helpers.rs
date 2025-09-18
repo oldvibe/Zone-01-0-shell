@@ -179,13 +179,7 @@ pub fn get_info_for_working_dir(dir: String , is_f: bool) -> Result<((String,  S
     let minor: u32  = 0;
     let  just_size = true;
 
-    let file_type = if meta.is_dir() {
-        "d"
-    } else if meta.file_type().is_symlink() {
-        "l"
-    } else {
-        "-"
-    };
+    let file_type = "d";
     
     let mode = meta.permissions().mode();
     
@@ -215,6 +209,7 @@ pub fn get_info_for_working_dir(dir: String , is_f: bool) -> Result<((String,  S
     let size = meta.len();
 
     let modified: SystemTime = meta.modified().unwrap();
+    
     let mut datetime: DateTime<Local> = DateTime::<Local>::from(modified);
     datetime = datetime + Duration::hours(1);
     
@@ -258,13 +253,7 @@ pub fn get_info_for_dir_parent(dir: String , is_f: bool) -> Result<((String ,  S
 
 
         
-    let file_type = if meta.is_dir() {
-        "d"
-    } else if meta.file_type().is_symlink() {
-        "l"
-    } else {
-        "-"
-    };
+    let file_type = "d";
     
     let mode = meta.permissions().mode();
     

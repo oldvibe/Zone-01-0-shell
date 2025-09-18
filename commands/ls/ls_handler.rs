@@ -66,6 +66,20 @@ pub fn simple_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String> 
 
         if file_type.is_char_device() {
             result.push(("character device",entry.file_name().to_str().expect("REASON").to_string()));
+        } else  if file_type.is_block_device() {
+            result.push(("character device",entry.file_name().to_str().expect("REASON").to_string()));
+        } else if file_type.is_fifo() {
+            if is_f {
+                result.push(("is_fifo|",entry.file_name().to_str().expect("REASON").to_string()));
+            } else {
+                result.push(("is_fifo",entry.file_name().to_str().expect("REASON").to_string()));
+            }
+        } else  if file_type.is_socket() {
+            if is_f {
+                result.push(("is_socket=",entry.file_name().to_str().expect("REASON").to_string()));
+            } else {
+                result.push(("is_socket",entry.file_name().to_str().expect("REASON").to_string()));
+            }
         }
         if file_type.is_dir() {
             if is_f {
@@ -108,6 +122,24 @@ pub fn simple_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String> 
                 res.push(format!("{}", h.truecolor(160, 82, 45).bold()));
                 count += 1;
             },
+            "is_fifo|" => {
+                res.push(format!("{}|", h.yellow().bold()));
+                count += 1;
+            },
+            "is_fifo" => {
+                res.push(format!("{}", h.yellow().bold()));
+                count += 1;
+            },
+
+             "is_socket=" => {
+                res.push(format!("{}=", h.purple().bold()));
+                count += 1;
+            },
+            "is_socket" => {
+                res.push(format!("{}", h.purple().bold()));
+                count += 1;
+            },
+
             "symlink" => {
                 res.push(format!("{}", h.truecolor(0, 255, 255).bold()));
                 count += 1;
@@ -289,7 +321,7 @@ pub fn advanced_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String
        
         let mut perms = format!(
             "{}{}{}{}{}{}{}{}{}",
-            if mode & 0o400 != 0 { "r" } else { "-" },
+            if mode & 0o400 != 0 { "r" } else { "-" }, //  bitwise AND.
             if mode & 0o200 != 0 { "w" } else { "-" },
             if mode & 0o100 != 0 { "x" } else { "-" },
             if mode & 0o040 != 0 { "r" } else { "-" },
@@ -302,9 +334,9 @@ pub fn advanced_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String
         
 
         let sticky_bit = if mode & 0o1000 != 0 { 
-                if mode & 0o001 != 0 { 't' } else { 'T' }
+                if mode & 0o001 != 0 { 't' } else { 'T' } // sticky bit  
             } else {
-                if mode & 0o001 != 0 { 'x' } else { '-' }
+                if mode & 0o001 != 0 { 'x' } else { '-' } // execute 
             };
         if sticky_bit == 't'   ||  sticky_bit == 'T'  {
             ttype = "there_t".to_string();
@@ -332,15 +364,19 @@ pub fn advanced_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String
         let size: u64 = meta.len();
         
       
-    
-        let modified: SystemTime = match meta.modified(){
-            Ok(modif) => modif,
-            Err(e) => return Err(format!("error: {} error in meta.modified()" , e)),
-        };
+   
         
+        let modified: SystemTime = meta.modified().unwrap();
         let mut datetime: DateTime<Local> = DateTime::<Local>::from(modified);
         datetime = datetime + Duration::hours(1);
-        let time_str = datetime.format("%b %d %H:%M").to_string();
+        
+        let now = Local::now();
+        let six_months_ago = now - Duration::days(183);
+        let time_str = if datetime < six_months_ago || datetime > now {
+            datetime.format("%b %d  %Y").to_string()
+        } else {
+            datetime.format("%b %d %H:%M").to_string()
+        };
                
         if file_type == "c" || file_type == "b" {
             let mut has_xattr = false;
@@ -382,6 +418,8 @@ pub fn advanced_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String
         Ok(res) => res,
         Err(e) => return Err(format!("error: {}" , e)),
     };
+
+    
     Ok(format!("total {}\n" , total/2) + &res.trim())
 }
 

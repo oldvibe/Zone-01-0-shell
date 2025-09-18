@@ -164,9 +164,9 @@ pub fn my_print(is_a: bool , mut res: Vec<(String, String, u64, String, String, 
         } else if i.0 == "socket"  {
             let new_name: String;
             if i.11.len() > 0 {
-                new_name = format!("{} -> {}",i.9.truecolor(30, 133, 174).bold(), i.11.yellow().bold());
+                new_name = format!("{} -> {}",i.9.purple().bold(), i.11.yellow().bold());
             } else {
-                new_name = format!("{}",i.9.truecolor(30, 133, 174).bold());
+                new_name = format!("{}",i.9.purple().bold());
             }
 
             let st = format!(
