@@ -14,9 +14,8 @@ pub struct SizeData {
 }
 
 pub fn my_print(is_a: bool , mut res: Vec<(String, String, u64, String, String, u64, u32, u32, String, String, bool , String)>) -> Result<String, String> {
-    
     if is_a {
-        res[2..].sort_by(|a, b| {
+        res.sort_by(|a, b| {
             a.9.trim_start_matches('.').to_ascii_lowercase()
                 .cmp(&b.9.trim_start_matches('.').to_ascii_lowercase())
         });
@@ -163,6 +162,13 @@ pub fn my_print(is_a: bool , mut res: Vec<(String, String, u64, String, String, 
            );
            result.push(st);
         } else if i.0 == "socket"  {
+            let new_name: String;
+            if i.11.len() > 0 {
+                new_name = format!("{} -> {}",i.9.truecolor(30, 133, 174).bold(), i.11.yellow().bold());
+            } else {
+                new_name = format!("{}",i.9.truecolor(30, 133, 174).bold());
+            }
+
             let st = format!(
                 "{perms:<size1$} {nlink:>size2$} {user:<size3$} {group:<size4$} \
                 {j:<size6$} {jj:<size7$} {fsize:>size5$} {time:<size8$} {name:<size9$}", 
@@ -174,7 +180,7 @@ pub fn my_print(is_a: bool , mut res: Vec<(String, String, u64, String, String, 
                 jj = "" ,      size7 = result_size.size_minor,
                 fsize = i.5,  size5 = result_size.size_size,
                 time  = i.8,  size8 = result_size.size_time_str,
-                name  = i.9.purple().bold() ,  size9 = result_size.size_name,
+                name  = new_name ,  size9 = result_size.size_name,
            );
            result.push(st);
         } else if i.0 ==  "fifo" {

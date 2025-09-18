@@ -91,7 +91,7 @@ pub fn simple_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String> 
     }
 
     if is_a {
-        result[2..].sort_by(|a, b| {
+        result.sort_by(|a, b| {
             a.1.trim_start_matches('.').to_ascii_lowercase()
                 .cmp(&b.1.trim_start_matches('.').to_ascii_lowercase())
         });
@@ -393,7 +393,7 @@ pub fn advanced_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String
 pub fn advanced_ls_for_files(is_f: bool , file: String) ->  Result<(String,  String , u64 , String , String , u64 , u32 , u32, String , String , bool , String), String> {
 
     let path = Path::new(&file);
-    let meta = match path.metadata() {
+    let meta = match path.symlink_metadata() {
         Ok(m) => m,
         Err(e) => return Err(format!("error {} getting metadata for {:?}", e, path)),
     };
@@ -455,11 +455,29 @@ pub fn advanced_ls_for_files(is_f: bool , file: String) ->  Result<(String,  Str
             just_size = true;
             "p"
         } else if ftype.is_socket() {
+             match fs::read_link(&path) {
+                Ok(target) => link = target.to_string_lossy().into_owned(),
+                Err(_) => link = "".to_string(),
+            };
             if is_f {
-                name = format!("{}=", name);
+                name = format!("{}", name);
             }
             ttype = "socket".to_string();
             just_size = true;
+            if is_f && !link.is_empty() {
+                if let Ok(meta) = fs::metadata(&link) {
+                    let file_type = meta.file_type();
+                    if file_type.is_dir() {
+                        link.push('/');
+                    } else if file_type.is_file() && meta.permissions().mode() & 0o111 != 0 {
+                        link.push('*');
+                    } else if file_type.is_socket() {
+                        link.push('=');
+                    } else if file_type.is_fifo() {
+                        link.push('|');
+                    }
+                }
+            }
             "s"
         } else {
             ttype = "regular_file".to_string();
@@ -556,6 +574,5 @@ pub fn advanced_ls_for_files(is_f: bool , file: String) ->  Result<(String,  Str
         if ftype.is_char_device() || ftype.is_block_device() {
             just_size = false;
         }
-
     Ok((ttype , tperms, nlink, user , group , size, major , minor, time_str, name , just_size, link))
 }

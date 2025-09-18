@@ -50,14 +50,37 @@ pub fn check_the_args(args : &[&str]) -> (String , bool, bool , bool , bool , Ve
             continue;
         }
         if v.starts_with('/') {
-            let path = Path::new(v);
-            if path.is_dir()  {
+            let path = Path::new(&v);
+            let metadata = match fs::symlink_metadata(&path) {
+                Ok(m) => m,
+                Err(_) => {
+                    error_in_args = true;
+                    res.push(format!("ls: cannot access '{}': No such file or directory\n", v));
+                    continue;
+                }
+            };
+    
+            let file_type = metadata.file_type();
+    
+            if file_type.is_dir() {
                 dirs_for_ls.push(v.to_string());
-            } else if path.is_file() {
+            } else if file_type.is_file() {
+                is_files.push(v.to_string());
+            } else if file_type.is_char_device() {
+                is_files.push(v.to_string());
+            } else if file_type.is_block_device() {
+                is_files.push(v.to_string());
+            } else if file_type.is_socket() {
+                is_files.push(v.to_string());
+            } else if file_type.is_symlink() {
+                is_files.push(v.to_string());
+            } else if file_type.is_fifo() {
                 is_files.push(v.to_string());
             } else {
-                res.push(format!("ls: cannot access '{}': No such file or directory\n" , v ));
+                error_in_args = true;
+                res.push(format!("ls: cannot access '{}': Unknown file type\n", v));
             }
+
         } else if v.starts_with('-') {
             let (is_a2, is_f2 , is_l2 , error) = check_one_arg(v);
 
@@ -78,12 +101,34 @@ pub fn check_the_args(args : &[&str]) -> (String , bool, bool , bool , bool , Ve
             }
 
         } else {
-            let path = Path::new(v);
-            if path.is_dir()  {
+            let path = Path::new(&v);
+            let metadata = match fs::symlink_metadata(&path) {
+                Ok(m) => m,
+                Err(_) => {
+                    error_in_args = true;
+                    res.push(format!("ls: cannot access '{}': No such file or directory\n", v));
+                    continue;
+                }
+            };
+    
+            let file_type = metadata.file_type();
+
+
+             if file_type.is_dir() {
                 dirs_for_ls.push(v.to_string());
-            } else if path.is_file() {
+            } else if file_type.is_file() {
                 is_files.push(v.to_string());
-            } else {
+            } else if file_type.is_char_device() {
+                is_files.push(v.to_string());
+            } else if file_type.is_block_device() {
+                is_files.push(v.to_string());
+            } else if file_type.is_socket() {
+                is_files.push(v.to_string());
+            } else if file_type.is_symlink() {
+                is_files.push(v.to_string());
+            } else if file_type.is_fifo() {
+                is_files.push(v.to_string());
+            }else {
                 error_in_args = true;
                 res.push(format!("ls: cannot access '{}': No such file or directory\n" , v));
             }

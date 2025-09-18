@@ -16,7 +16,6 @@ pub fn start(args: &[&str]) -> io::Result<()> {
     }
     
     if checked_res.contains("ls: invalid option") {
-       
         return Err(io::Error::new(ErrorKind::Other, checked_res + "\n"));
     }
 
@@ -43,6 +42,7 @@ pub fn start(args: &[&str]) -> io::Result<()> {
         dirs_for_ls.push(origine_dir);
     }
 
+    
 
     if !is_files.is_empty() {
         if is_l {
