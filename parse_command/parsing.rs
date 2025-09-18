@@ -102,6 +102,9 @@ impl MiniShell {
 
         match parse_command(&self.buffer) {
             ParseResult::Complete(args) => {
+                if !self.buffer.trim().is_empty() {
+                    self.rl.add_history_entry(self.buffer.trim()).ok();
+                }
                 self.buffer.clear();
                 if args.is_empty() {
                     return Ok(());
