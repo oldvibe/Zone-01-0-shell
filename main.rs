@@ -9,5 +9,6 @@ fn main() {
         env::set_var("PWD", cwd);
     }
     let _ =  MiniShell::new().run();
-    println!("Exiting shell...")
+    println!("Exiting shell...");
+    std::process::exit(0);
 }
