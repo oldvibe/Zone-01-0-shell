@@ -22,8 +22,7 @@ pub fn my_print(is_a: bool , mut res: Vec<(String, String, u64, String, String, 
         });
     } else {
         res.sort_by(|a, b| {
-            a.9.trim_start_matches('.').to_ascii_lowercase()
-                .cmp(&b.9.trim_start_matches('.').to_ascii_lowercase())
+            a.1.to_ascii_lowercase().cmp(&b.1.to_ascii_lowercase())
         });
     }
 

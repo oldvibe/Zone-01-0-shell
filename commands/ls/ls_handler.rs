@@ -96,7 +96,10 @@ pub fn simple_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String> 
                 .cmp(&b.1.trim_start_matches('.').to_ascii_lowercase())
         });
     } else {
-        result.sort_by(|a, b| a.1.cmp(&b.1));
+        result.sort_by(|a, b| {
+            a.1.to_ascii_lowercase().cmp(&b.1.to_ascii_lowercase())
+        });
+
     }
 
     let mut count = 0;

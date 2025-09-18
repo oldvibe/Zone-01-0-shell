@@ -31,18 +31,17 @@ pub fn start(args: &[&str]) -> io::Result<()> {
     if let Some(s) = cwd.to_str() {
         origine_dir = s.to_string();
     } else {
-        return Err(io::Error::new(ErrorKind::Other, checked_res + "\n"));
-       // return Err("Invalid UTF-8 in path\n".into());
+        return Err(io::Error::new(ErrorKind::Other, "Invalid UTF-8 in path\n"));
     }
 
     if dirs_for_ls.len() == 0 && error_in_args && is_files.is_empty() {
-       // return Ok(res.join(""));
+        print!("{}", res.join(""));
+        return Ok(());
     }
 
     if dirs_for_ls.len() == 0 && is_files.is_empty() {
         dirs_for_ls.push(origine_dir);
     }
-
 
 
     if !is_files.is_empty() {
@@ -57,8 +56,7 @@ pub fn start(args: &[&str]) -> io::Result<()> {
 
             let data_from_print = match  my_print(is_a , result) {
                 Ok(res) => res,
-                Err(_) => todo!(),
-              //  Err(e) => return Err(format!("error: {}" , e)),
+                Err(e) => return Err(io::Error::new(ErrorKind::Other, format!("{}\n", e))) ,
             };
             res.push(data_from_print);
             res.push("\n".to_string());

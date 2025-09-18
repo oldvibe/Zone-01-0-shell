@@ -279,9 +279,9 @@ pub fn major_and_minor(path: &std::path::Path) -> Result<(u32, u32) , String> {
     let file_type = metadata.file_type();
 
     if file_type.is_char_device() || file_type.is_block_device() {
-       // let rdev = metadata.rdev();
-       // let (major, minor) = (libc::major(rdev), libc::minor(rdev));
-        //return Ok((major, minor));
+       let rdev = metadata.rdev();
+       let (major, minor) = (libc::major(rdev), libc::minor(rdev));
+        return Ok((major, minor));
     }
     Ok((0, 0))
 }
