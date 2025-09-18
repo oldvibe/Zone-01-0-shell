@@ -99,9 +99,7 @@ pub fn simple_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String> 
         result.sort_by(|a, b| {
             a.1.to_ascii_lowercase().cmp(&b.1.to_ascii_lowercase())
         });
-
     }
-
     let mut count = 0;
     let mut res: Vec<String> = Vec::new();
     for (i, (g, h)) in result.clone().into_iter().enumerate() {
@@ -137,16 +135,16 @@ pub fn simple_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String> 
             &_ => {}
         }
 
+        if i == result.len() {
+            break;
+        }
         if count != 0 && count % 8 == 0 {
            res.push("\n".to_string());
            continue;
         }
-        if i == result.len() {
-            break;
-        }
         res.push("  ".to_string());
     }
-    Ok(res.join(""))
+    Ok(res.join("").trim().to_string())
 }
 
 pub fn advanced_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String> {
@@ -385,7 +383,7 @@ pub fn advanced_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String
         Err(e) => return Err(format!("error: {}" , e)),
     };
 
-    Ok(format!("total {}\n" , total/2) + &res)
+    Ok(format!("total {}\n" , total/2) + &res.trim())
 }
 
 
