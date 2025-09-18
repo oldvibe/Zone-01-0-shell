@@ -382,8 +382,7 @@ pub fn advanced_ls(is_a: bool, is_f: bool, dir: String) -> Result<String, String
         Ok(res) => res,
         Err(e) => return Err(format!("error: {}" , e)),
     };
-
-    Ok(format!("total {}" , total/2) + &res.trim())
+    Ok(format!("total {}\n" , total/2) + &res.trim())
 }
 
 
