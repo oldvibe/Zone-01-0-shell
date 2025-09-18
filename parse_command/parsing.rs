@@ -10,6 +10,7 @@ use crate::commands::{ls::start, rm, mkdir, mv, cat, cd, cp, help , clear , echo
 
 type CommandFn = fn(&[&str]) -> io::Result<()>;
 
+#[allow(dead_code)]
 enum ParseResult {
     Complete(Vec<String>),
     Incomplete(String),
