@@ -1,9 +1,10 @@
+
 pub mod cat;
 pub mod cd;
 pub mod cp;
 pub mod help;
-pub mod ls;
 pub mod mkdir;
+pub mod ls;
 pub mod mv;
 pub mod rm;
 
@@ -11,10 +12,10 @@ pub use cat::*;
 pub use cd::*;
 pub use cp::*;
 pub use help::*;
-pub use ls::*;
 pub use mkdir::*;
 pub use mv::*;
 pub use rm::*;
+
 
 use std::io::{ self, Write };
 use std::env;
@@ -33,7 +34,7 @@ pub fn pwd(_args: &[&str]) -> io::Result<()> {
 
 
 pub fn clear(_args: &[&str]) -> io::Result<()> {
-    print!("\x1B[2J\x1B[1;1H");
+    print!("\x1B[2J\x1B[H\x1B[3J");
     io::stdout().flush()?;
     Ok(())
 }

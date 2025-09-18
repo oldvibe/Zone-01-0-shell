@@ -1,10 +1,10 @@
 mod commands;
-
 use colored::Colorize;
 use std::collections::HashMap;
 use std::env;
 use std::io::{self, Error, ErrorKind};
 use rustyline::{error::ReadlineError, DefaultEditor};
+
 
 type CommandFn = fn(&[&str]) -> io::Result<()>;
 
@@ -20,14 +20,15 @@ struct MiniShell {
     buffer: String, // stores multiline command
 }
 
+use commands::{ls::start};
+
 impl MiniShell {
     fn new() -> Self {
         let mut command_map = HashMap::new();
-
         command_map.insert("rm", commands::rm as CommandFn);
         command_map.insert("mv", commands::mv as CommandFn);
         command_map.insert("mkdir", commands::mkdir as CommandFn);
-        command_map.insert("ls", commands::ls as CommandFn);
+        command_map.insert("ls", start as CommandFn);
         command_map.insert("cd", commands::cd as CommandFn);
         command_map.insert("pwd", commands::pwd as CommandFn);
         command_map.insert("cat", commands::cat as CommandFn);
@@ -87,7 +88,7 @@ impl MiniShell {
             Err(err) => return Err(io::Error::new(io::ErrorKind::Other, err)),
         };
 
-        rl.add_history
+        // rl.add_history
         // Handle backslash continuation
         if self.buffer.ends_with('\\') {
             self.buffer.pop();
