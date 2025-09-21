@@ -8,6 +8,8 @@ use std::time::SystemTime;
 use chrono::{DateTime, Local, Duration};
 use users::{get_user_by_uid, get_group_by_gid};
 
+use crate::commands::ls::ls_handler::Long_Listing;
+
 // check if it a hidden dir ...
 pub fn check_folder_and_file_name(entry: &DirEntry) -> bool {
     if let Some(name) = entry.file_name().to_str() {
@@ -168,69 +170,9 @@ fn check_one_arg(arg: &str) -> (bool , bool , bool , bool) {
 }
 
 
-// get_info_for_working_dir ...
-pub fn get_info_for_working_dir(dir: String , is_f: bool) -> Result<((String,  String , u64 , String , String , u64 , u32, u32, String , String , bool, String) , u64) , String> {
-    let path = Path::new(&dir);
-    let meta = match path.metadata() {
-        Ok(m) => m,
-        Err(e) => return Err(format!("error {} getting metadata for {:?}", e, path)),
-    };
-    let major: u32 = 0;
-    let minor: u32  = 0;
-    let  just_size = true;
-
-    let file_type = "d";
-    
-    let mode = meta.permissions().mode();
-    
-    let perms = format!(
-        "{}{}{}{}{}{}{}{}{}",
-        if mode & 0o400 != 0 { "r" } else { "-" },
-        if mode & 0o200 != 0 { "w" } else { "-" },
-        if mode & 0o100 != 0 { "x" } else { "-" },
-        if mode & 0o040 != 0 { "r" } else { "-" },
-        if mode & 0o020 != 0 { "w" } else { "-" },
-        if mode & 0o010 != 0 { "x" } else { "-" },
-        if mode & 0o004 != 0 { "r" } else { "-" },
-        if mode & 0o002 != 0 { "w" } else { "-" },
-        if mode & 0o001 != 0 { "x" } else { "-" },
-    );
-    
-    let nlink = meta.nlink();
-    let uid = meta.uid();
-    let gid = meta.gid();
-    let user = get_user_by_uid(uid)
-        .map(|u| u.name().to_string_lossy().into_owned())
-        .unwrap_or(uid.to_string());
-    let group = get_group_by_gid(gid)
-        .map(|g| g.name().to_string_lossy().into_owned())
-        .unwrap_or(gid.to_string());
-
-    let size = meta.len();
-
-    let modified: SystemTime = meta.modified().unwrap();
-    
-    let mut datetime: DateTime<Local> = DateTime::<Local>::from(modified);
-    datetime = datetime + Duration::hours(1);
-    
-    let now = Local::now();
-    let six_months_ago = now - Duration::days(183);
-    let time_str = if datetime < six_months_ago || datetime > now {
-        datetime.format("%b %d  %Y").to_string()
-    } else {
-        datetime.format("%b %d %H:%M").to_string()
-    };
-
-    let tperms = format!("{}{}" , file_type, perms);
-    if is_f {
-        return Ok((("folder/".to_string(), tperms, nlink, user , group , size, major , minor , time_str, ".".to_string() , just_size, "".to_string()) , meta.blocks() ));
-    } else {
-        return Ok((("folder".to_string(), tperms, nlink, user , group , size, major , minor , time_str, ".".to_string() , just_size, "".to_string()) , meta.blocks()));
-    }
-}
 
 // get_info_for_dir_parent ...
-pub fn get_info_for_dir_parent(dir: String , is_f: bool) -> Result<((String ,  String , u64 , String , String , u64 , u32 , u32 , String , String , bool,String) , u64) , String> {
+pub fn get_info_for_dir_parent(dir: String , is_f: bool) -> Result< (Long_Listing , u64 ) , String> {
     
     let path = Path::new(&dir);
     let canonical = match fs::canonicalize(path) {
@@ -240,19 +182,27 @@ pub fn get_info_for_dir_parent(dir: String , is_f: bool) -> Result<((String ,  S
     
     let parent = canonical.parent().unwrap_or(&canonical);
 
-
     let meta = match fs::metadata(parent) {
             Ok(m) => m,
             Err(e) => return Err(format!("error {} getting metadata for {:?}", e, path)),
     };
 
 
-    let major: u32 = 0;
-    let minor: u32  = 0;
-    let just_size = true;
+    let mut data = Long_Listing {
+        ttype: String::new(),       
+        tperms: String::new(),      
+        nlink: 0,
+        user: String::new(),        
+        group: String::new(),       
+        size: 0,                    
+        major: 0,                   
+        minor: 0,                   
+        time_str: String::new(),    
+        name: String::new(),        
+        just_size: false,  
+        link: String::new(),
+    };
 
-
-        
     let file_type = "d";
     
     let mode = meta.permissions().mode();
@@ -270,36 +220,44 @@ pub fn get_info_for_dir_parent(dir: String , is_f: bool) -> Result<((String ,  S
         if mode & 0o001 != 0 { "x" } else { "-" },
     );
     
-    let nlink = meta.nlink();
+    data.nlink = meta.nlink();
     let uid = meta.uid();
     let gid = meta.gid();
-    let user = get_user_by_uid(uid)
+    data.user = get_user_by_uid(uid)
         .map(|u| u.name().to_string_lossy().into_owned())
         .unwrap_or(uid.to_string());
-    let group = get_group_by_gid(gid)
+    data.group = get_group_by_gid(gid)
         .map(|g| g.name().to_string_lossy().into_owned())
         .unwrap_or(gid.to_string());
 
-    let size = meta.len();
+    data.size = meta.len();
 
     let modified: SystemTime = meta.modified().unwrap();
+    
     let mut datetime: DateTime<Local> = DateTime::<Local>::from(modified);
     datetime = datetime + Duration::hours(1);
     
     let now = Local::now();
     let six_months_ago = now - Duration::days(183);
-    let time_str = if datetime < six_months_ago || datetime > now {
+    data.time_str = if datetime < six_months_ago || datetime > now {
         datetime.format("%b %d  %Y").to_string()
     } else {
         datetime.format("%b %d %H:%M").to_string()
     };
+
+    data.tperms = format!("{}{}" , file_type, perms);
     
-    let tperms = format!("{}{}" , file_type, perms);
+    let ttype: String;
     if is_f {
-       return Ok((("folder/".to_string(), tperms , nlink, user , group , size, major , minor , time_str, "..".to_string() , just_size, "".to_string()) , meta.blocks()));
+        ttype = "folder/".to_string();
     } else {
-       return Ok((("folder".to_string(), tperms , nlink, user , group , size, major , minor , time_str, "..".to_string() , just_size, "".to_string()) , meta.blocks()))
+        ttype = "folder".to_string();
     }
+
+    data.ttype = ttype;
+
+
+    Ok((data , meta.blocks()))
 }
 
 
@@ -319,3 +277,5 @@ pub fn major_and_minor(path: &std::path::Path) -> Result<(u32, u32) , String> {
     }
     Ok((0, 0))
 }
+
+

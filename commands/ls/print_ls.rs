@@ -1,240 +1,151 @@
 use colored::*;
+use crate::commands::ls::ls_handler::Long_Listing;
 
 #[derive(Debug)]
 pub struct SizeData {
-    size_perms: usize,
-    size_nlink: usize,
-    size_user: usize, 
-    size_group: usize, 
-    size_size: usize,
-    size_major: usize,
-    size_minor: usize,
-    size_time_str: usize, 
-    size_name: usize,
+    pub size_perms: usize,
+    pub size_nlink: usize,
+    pub size_user: usize, 
+    pub size_group: usize, 
+    pub size_size: usize,
+    pub size_major: usize,
+    pub size_minor: usize,
+    pub size_time_str: usize, 
+    pub size_name: usize,
 }
 
-pub fn my_print(is_a: bool , mut res: Vec<(String, String, u64, String, String, u64, u32, u32, String, String, bool , String)>) -> Result<String, String> {
-    if is_a {
-        res.sort_by(|a, b| {
-            a.9.trim_start_matches('.').to_ascii_lowercase()
-                .cmp(&b.9.trim_start_matches('.').to_ascii_lowercase())
-        });
-    } else {
-        res.sort_by(|a, b| {
-            a.9.to_ascii_lowercase().cmp(&b.9.to_ascii_lowercase())
-        });
-    }
-
-   let mut result_size = SizeData{
-        size_perms:   0,
-        size_nlink:   0,
-        size_user:    0, 
-        size_group:   0, 
-        size_size:    0,
-        size_major:   0,
-        size_minor:   0,
-        size_time_str:0, 
-        size_name:    0,
-    };
-
-
-    for i in &res {
-        if i.1.len() > result_size.size_perms {
-            result_size.size_perms = i.1.len(); 
-        }
-        if i.2.to_string().len() > result_size.size_nlink {
-            result_size.size_nlink = i.2.to_string().len(); 
-        }
-        if i.3.len() > result_size.size_user {
-            result_size.size_user = i.3.len(); 
-        }
-        if i.4.len() > result_size.size_group {
-            result_size.size_group = i.4.len(); 
-        }
-        if i.5.to_string().len() > result_size.size_size {
-            result_size.size_size = i.5.to_string().len();
-        }
-        if i.6.to_string().len() > result_size.size_major {
-            if i.10 {
-                result_size.size_major = 0;
-            } else {
-                result_size.size_major = i.6.to_string().len();
-            }
-        }
-        if i.7.to_string().len() > result_size.size_minor {
-            if i.10 {
-                result_size.size_minor = 0;
-            } else {
-                result_size.size_minor = i.7.to_string().len();
-            }
-        }
-        if i.8.len() > result_size.size_time_str {
-            result_size.size_time_str = i.8.len();
-        }
-        if i.9.len() > result_size.size_name {
-            result_size.size_name = i.9.len();
+impl SizeData {
+    pub fn new() -> SizeData {
+        SizeData{
+            size_perms:   0,
+            size_nlink:   0,
+            size_user:    0, 
+            size_group:   0, 
+            size_size:    0,
+            size_major:   0,
+            size_minor:   0,
+            size_time_str:0, 
+            size_name:    0,
         }
     }
+
+    pub fn full_sizedata(&mut self , res: Vec<Long_Listing>) {
+        for i in &res {
+                if i.tperms.len() > self.size_perms {
+                    self.size_perms = i.tperms.len(); 
+                }
+                if i.nlink.to_string().len() > self.size_nlink {
+                    self.size_nlink = i.nlink.to_string().len(); 
+                }
+                if i.user.len() > self.size_user {
+                    self.size_user = i.user.len(); 
+                }
+                if i.group.len() > self.size_group {
+                    self.size_group = i.group.len(); 
+                }
+                if i.size.to_string().len() > self.size_size {
+                    self.size_size = i.size.to_string().len();
+                }
+                if i.major.to_string().len() > self.size_major {
+                    self.size_major = i.major.to_string().len();
+                }
+                if i.minor.to_string().len() > self.size_minor {
+                    self.size_minor = i.minor.to_string().len();
+                }
+                if i.time_str.len() > self.size_time_str {
+                    self.size_time_str = i.time_str.len();
+                }
+                if i.name.len() > self.size_name {
+                    self.size_name = i.name.len();
+                }
+        }
+    }
+}
+
+pub fn my_print(mut res: Vec<Long_Listing>) -> Result<String, String> {
+    res.sort_by(|a, b| {
+        a.name.trim_start_matches('.').to_ascii_lowercase()
+            .cmp(&b.name.trim_start_matches('.').to_ascii_lowercase())
+    });
+   
+   let mut result_size = SizeData::new();
+
+   result_size.full_sizedata(res.clone());
 
     let mut result: Vec<String> = Vec::new();
     for (v,i) in &mut res.iter().enumerate() {
-        if i.0 == "there_t" {
-            let st =  format!(
+        let mut the_data: String =  format!(
                 "{perms:<size1$} {nlink:>size2$} {user:<size3$} {group:<size4$} \
-                {j:<size6$} {jj:<size7$} {fsize:>size5$} {time:<size8$} {name:<size9$}", 
-                perms = i.1,  size1 = result_size.size_perms,
-                nlink = i.2,  size2 = result_size.size_nlink,
-                user  = i.3,  size3 = result_size.size_user,
-                group = i.4,  size4 = result_size.size_group,
-                j = "" ,      size6 = result_size.size_major,
-                jj = "" ,      size7 = result_size.size_minor,
-                fsize = i.5,  size5 = result_size.size_size,
-                time  = i.8,  size8 = result_size.size_time_str,
-                name  = i.9.green().bold(),  size9 = result_size.size_name,
-           );
-           result.push(st);
-        } else if  i.0 == "folder" {
-            let st = format!(
-                "{perms:<size1$} {nlink:>size2$} {user:<size3$} {group:<size4$} \
-                {j:<size6$} {jj:<size7$} {fsize:>size5$} {time:<size8$} {name:<size9$}", 
-                perms = i.1,  size1 = result_size.size_perms,
-                nlink = i.2,  size2 = result_size.size_nlink,
-                user  = i.3,  size3 = result_size.size_user,
-                group = i.4,  size4 = result_size.size_group,
-                j = "" ,      size6 = result_size.size_major,
-                jj = "" ,      size7 = result_size.size_minor,
-                fsize = i.5,  size5 = result_size.size_size,
-                time  = i.8,  size8 = result_size.size_time_str,
-                name  = i.9.blue().bold(),  size9 = result_size.size_name,
-           );
-           result.push(st);
-        } else if i.0 == "folder/" {
-            let new_name = format!("{}{}",i.9.blue().bold() , "/");
-            let st = format!(
-                "{perms:<size1$} {nlink:>size2$} {user:<size3$} {group:<size4$} \
-                {j:<size6$} {jj:<size7$} {fsize:>size5$} {time:<size8$} {name:<size9$}", 
-                perms = i.1,  size1 = result_size.size_perms,
-                nlink = i.2,  size2 = result_size.size_nlink,
-                user  = i.3,  size3 = result_size.size_user,
-                group = i.4,  size4 = result_size.size_group,
-                fsize = i.5,  size5 = result_size.size_size,
-                j = "" ,      size6 = result_size.size_major,
-                jj = "" ,      size7 = result_size.size_minor,
-                time  = i.8,  size8 = result_size.size_time_str,
-                name  = new_name,  size9 = result_size.size_name,
-    
-            );
-            result.push(st);
-        } else if i.0 == "symlink" {
-            let new_name: String;
-            if i.11.len() > 0 {
-                new_name = format!("{} -> {}",i.9.truecolor(30, 133, 174).bold(), i.11.yellow().bold());
-            } else {
-                new_name = format!("{}",i.9.truecolor(30, 133, 174).bold());
-            }
-            let st = format!(
-                "{perms:<size1$} {nlink:>size2$} {user:<size3$} {group:<size4$} \
-                {j:<size6$} {jj:<size7$} {fsize:>size5$} {time:<size8$} {name:<size9$}", 
-                perms = i.1,  size1 = result_size.size_perms,
-                nlink = i.2,  size2 = result_size.size_nlink,
-                user  = i.3,  size3 = result_size.size_user,
-                group = i.4,  size4 = result_size.size_group,
-                j = "" ,      size6 = result_size.size_major,
-                jj = "" ,      size7 = result_size.size_minor,
-                fsize = i.5,  size5 = result_size.size_size,
-                time  = i.8,  size8 = result_size.size_time_str,
-                name  = new_name,  size9 = result_size.size_name,
-            );
-            result.push(st);
-        } else if i.0 == "char_device" || i.0 == "block_device" {
-            let st = format!(
-                "{perms:<size1$} {nlink:>size2$} {user:<size3$} {group:<size4$} \
-                {major:<size6$} {minor:<size7$} {j:>size5$} {time:<size8$} {name:<size9$}", 
-                perms = i.1,  size1 = result_size.size_perms,
-                nlink = i.2,  size2 = result_size.size_nlink,
-                user  = i.3,  size3 = result_size.size_user,
-                group = i.4,  size4 = result_size.size_group,
-                major = i.6,  size6 = result_size.size_major,
-                minor = i.7,  size7 = result_size.size_minor,
-                j = "",  size5 = result_size.size_size,
-                time  = i.8,  size8 = result_size.size_time_str,
-                name  = i.9.yellow().bold(),  size9 = result_size.size_name,
-           );
-           result.push(st);
-        } else if i.0 == "socket"  {
-            let new_name: String;
-            if i.11.len() > 0 {
-                new_name = format!("{} -> {}",i.9.purple().bold(), i.11.yellow().bold());
-            } else {
-                new_name = format!("{}",i.9.purple().bold());
-            }
+                {major:<size6$} {minor:<size7$} {fsize:>size5$} {time:<size8$} ", 
+                perms = i.tperms,  size1 = result_size.size_perms,
+                nlink = i.nlink,  size2 = result_size.size_nlink,
+                user  = i.user,  size3 = result_size.size_user,
+                group = i.group,  size4 = result_size.size_group,
+                major = if i.just_size{"".to_string()}else { i.major.to_string()} ,
+                size6 = if i.just_size{0}else {result_size.size_major},
+                minor = if i.just_size{"".to_string()}else { i.minor.to_string()} , 
+                size7 = if i.just_size{0}else {result_size.size_minor},
+                fsize = i.size,  size5 = result_size.size_size,
+                time  = i.time_str,  size8 = result_size.size_time_str,
+        );
 
-            let st = format!(
-                "{perms:<size1$} {nlink:>size2$} {user:<size3$} {group:<size4$} \
-                {j:<size6$} {jj:<size7$} {fsize:>size5$} {time:<size8$} {name:<size9$}", 
-                perms = i.1,  size1 = result_size.size_perms,
-                nlink = i.2,  size2 = result_size.size_nlink,
-                user  = i.3,  size3 = result_size.size_user,
-                group = i.4,  size4 = result_size.size_group,
-                j = "" ,      size6 = result_size.size_major,
-                jj = "" ,      size7 = result_size.size_minor,
-                fsize = i.5,  size5 = result_size.size_size,
-                time  = i.8,  size8 = result_size.size_time_str,
-                name  = new_name ,  size9 = result_size.size_name,
-           );
-           result.push(st);
-        } else if i.0 ==  "fifo" {
-            let st = format!(
-                "{perms:<size1$} {nlink:>size2$} {user:<size3$} {group:<size4$} \
-                {j:<size6$} {jj:<size7$} {fsize:>size5$} {time:<size8$} {name:<size9$}", 
-                perms = i.1,  size1 = result_size.size_perms,
-                nlink = i.2,  size2 = result_size.size_nlink,
-                user  = i.3,  size3 = result_size.size_user,
-                group = i.4,  size4 = result_size.size_group,
-                j = "" ,      size6 = result_size.size_major,
-                jj = "" ,      size7 = result_size.size_minor,
-                fsize = i.5,  size5 = result_size.size_size,
-                time  = i.8,  size8 = result_size.size_time_str,
-                name  = i.9.yellow().bold() ,  size9 = result_size.size_name,
-           );
-           result.push(st);
-        } else if i.0 == "regular_file" {
-            let st = format!(
-                "{perms:<size1$} {nlink:>size2$} {user:<size3$} {group:<size4$} \
-                {j:<size6$} {jj:<size7$} {fsize:>size5$} {time:<size8$} {name:<size9$}", 
-                perms = i.1,  size1 = result_size.size_perms,
-                nlink = i.2,  size2 = result_size.size_nlink,
-                user  = i.3,  size3 = result_size.size_user,
-                group = i.4,  size4 = result_size.size_group,
-                j = "" ,      size6 = result_size.size_major,
-                jj = "" ,      size7 = result_size.size_minor,
-                fsize = i.5,  size5 = result_size.size_size,
-                time  = i.8,  size8 = result_size.size_time_str,
-                name  = i.9,  size9 = result_size.size_name,
+        if i.ttype == "there_t" {
+            let name  = format!(
+                "{name:<size9$}",
+                name = i.name.green().bold() , size9 = result_size.size_name,
             );
-            result.push(st);
-        } else if i.0 == "regular_file*" {
-            let  new_name = format!("{}*" , i.9.green().bold());
-            let st = format!(
-                "{perms:<size1$} {nlink:>size2$} {user:<size3$} {group:<size4$} \
-                {j:<size6$} {jj:<size7$} {fsize:>size5$} {time:<size8$} {name:<size9$}", 
-                perms = i.1,  size1 = result_size.size_perms,
-                nlink = i.2,  size2 = result_size.size_nlink,
-                user  = i.3,  size3 = result_size.size_user,
-                group = i.4,  size4 = result_size.size_group,
-                j = "" ,      size6 = result_size.size_major,
-                jj = "" ,      size7 = result_size.size_minor,
-                fsize = i.5,  size5 = result_size.size_size,
-                time  = i.8,  size8 = result_size.size_time_str,
-                name  = new_name,  size9 = result_size.size_name,
-           );
-           result.push(st);   
+           the_data.push_str(&name);
+
+        } else if  i.ttype == "folder" || i.ttype == "folder/" {
+            let mut name  = format!(
+                "{name:<size9$}",
+                name = i.name.blue().bold() , size9 = result_size.size_name,
+            );
+
+            if i.ttype == "folder/" {
+                name.push('/');
+            }
+           the_data.push_str(&name);
+
+        } else if i.ttype == "symlink" {
+            let name  = format!(
+                "{name:<size9$}",
+                name = i.name.truecolor(30, 133, 174).bold() , size9 = result_size.size_name,
+            );
+
+            the_data.push_str(&name);
+            the_data.push_str(&i.link.yellow().bold());
+        } else if i.ttype == "char_device" || i.ttype == "block_device" || i.ttype ==  "fifo" {
+             let name  = format!(
+                "{name:<size9$}",
+                name = i.name.yellow().bold() , size9 = result_size.size_name,
+            );
+           the_data.push_str(&name);
+        } else if i.ttype == "socket"  {
+
+            let new_name = format!("{name:<size9$}", name = i.name.purple().bold() , size9 = result_size.size_name,);
+            the_data.push_str(&new_name);
+            the_data.push_str(&i.link.yellow().bold());
+
+        } else if i.ttype == "regular_file" || i.ttype == "regular_file*"{
+            let mut name  = format!(
+                "{name:<size9$}",
+                name = i.name , size9 = result_size.size_name,
+            );
+
+            if i.ttype == "regular_file*" {
+                name.push('*');
+            }
+           the_data.push_str(&name);
         }
-
+        
+        result.push(the_data);
         if v != res.len() -1 {
             result.push("\n".to_string());
         }
 
+
     }
+
     Ok(result.join(""))
 }
