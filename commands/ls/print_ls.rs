@@ -1,5 +1,5 @@
 use colored::*;
-use crate::commands::ls::ls_handler::Long_Listing;
+use crate::commands::ls::ls_handler::LongListing;
 
 #[derive(Debug)]
 pub struct SizeData {
@@ -29,7 +29,7 @@ impl SizeData {
         }
     }
 
-    pub fn full_sizedata(&mut self , res: Vec<Long_Listing>) {
+    pub fn full_sizedata(&mut self , res: Vec<LongListing>) {
         for i in &res {
                 if i.tperms.len() > self.size_perms {
                     self.size_perms = i.tperms.len(); 
@@ -62,7 +62,7 @@ impl SizeData {
     }
 }
 
-pub fn my_print(mut res: Vec<Long_Listing>) -> Result<String, String> {
+pub fn print_advanced_ls(mut res: Vec<LongListing>) -> Result<String, String> {
     res.sort_by(|a, b| {
         a.name.trim_start_matches('.').to_ascii_lowercase()
             .cmp(&b.name.trim_start_matches('.').to_ascii_lowercase())
@@ -81,10 +81,12 @@ pub fn my_print(mut res: Vec<Long_Listing>) -> Result<String, String> {
                 nlink = i.nlink,  size2 = result_size.size_nlink,
                 user  = i.user,  size3 = result_size.size_user,
                 group = i.group,  size4 = result_size.size_group,
+
                 major = if i.just_size{"".to_string()}else { i.major.to_string()} ,
-                size6 = if i.just_size{0}else {result_size.size_major},
+                size6 = result_size.size_major,
                 minor = if i.just_size{"".to_string()}else { i.minor.to_string()} , 
-                size7 = if i.just_size{0}else {result_size.size_minor},
+                size7 = result_size.size_minor,
+
                 fsize = i.size,  size5 = result_size.size_size,
                 time  = i.time_str,  size8 = result_size.size_time_str,
         );
@@ -97,14 +99,17 @@ pub fn my_print(mut res: Vec<Long_Listing>) -> Result<String, String> {
            the_data.push_str(&name);
 
         } else if  i.ttype == "folder" || i.ttype == "folder/" {
-            let mut name  = format!(
+            let name  = format!(
                 "{name:<size9$}",
-                name = i.name.blue().bold() , size9 = result_size.size_name,
+                name =  if i.ttype == "folder/" { 
+                            format!("{}{}", i.name.blue().bold(), "/") 
+                        } else { 
+                            format!("{}", i.name.blue().bold()) 
+                        },
+                size9 = result_size.size_name,
             );
 
-            if i.ttype == "folder/" {
-                name.push('/');
-            }
+           
            the_data.push_str(&name);
 
         } else if i.ttype == "symlink" {
@@ -146,6 +151,79 @@ pub fn my_print(mut res: Vec<Long_Listing>) -> Result<String, String> {
 
 
     }
-
     Ok(result.join(""))
+}
+
+
+
+pub fn print_simple_ls(mut result: Vec<(&str , String)>) -> String {
+    result.sort_by(|a, b| {
+        a.1.trim_start_matches('.').to_ascii_lowercase()
+            .cmp(&b.1.trim_start_matches('.').to_ascii_lowercase())
+    });
+
+    let mut res: Vec<String> = Vec::new();
+    let mut count = 0;
+
+    for (i, (g, h)) in result.clone().into_iter().enumerate() {
+        match g {
+            "character device" => {
+                res.push(format!("{}", h.truecolor(160, 82, 45).bold()));
+                count += 1;
+            },
+            "is_fifo|" => {
+                res.push(format!("{}|", h.yellow().bold()));
+                count += 1;
+            },
+            "is_fifo" => {
+                res.push(format!("{}", h.yellow().bold()));
+                count += 1;
+            },
+
+             "is_socket=" => {
+                res.push(format!("{}=", h.purple().bold()));
+                count += 1;
+            },
+            "is_socket" => {
+                res.push(format!("{}", h.purple().bold()));
+                count += 1;
+            },
+
+            "symlink" => {
+                res.push(format!("{}", h.truecolor(0, 255, 255).bold()));
+                count += 1;
+            },
+            "symlink@" => {
+                res.push(format!("{}@", h.truecolor(0, 255, 255).bold()));
+                count += 1;
+            },
+            "folder" => {
+                res.push(format!("{}", h.blue().bold()));
+                count += 1;
+            },
+            "folder/" => {
+                res.push(format!("{}/", h.blue().bold()));
+                count += 1;
+            },
+            "file" => {
+                res.push(format!("{}", h));
+                count += 1;
+            },
+            "file*" => {                
+                res.push(format!("{}*", h));
+                count += 1;
+            },
+            _ => {}
+        }
+
+        if i == result.len() {
+            break;
+        }
+        if count != 0 && count % 8 == 0 {
+           res.push("\n".to_string());
+           continue;
+        }
+        res.push("  ".to_string());
+    }
+    res.join("").trim().to_string()
 }

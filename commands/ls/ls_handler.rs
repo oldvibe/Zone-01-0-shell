@@ -1,15 +1,7 @@
 use crate::commands::ls::helpers::*;
-use colored::*;
-
-use std::default;
 use std::fs;
-use std::io::Result;
 use std::path::Path;
 use crate::commands::ls::print_ls::*;
-
-
-use std::fs::DirEntry;
-
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::fs::MetadataExt;
 use std::time::SystemTime;
@@ -17,170 +9,8 @@ use std::os::unix::fs::FileTypeExt;
 use chrono::{DateTime, Local, Duration};
 use users::{get_user_by_uid, get_group_by_gid};
 
-// handle ls for ls and ls -a -F ....
-pub fn simple_ls(is_a: bool, is_f: bool, dir: String) -> std::result::Result<String, String> {
-    let mut result: Vec<(&str, String)> = Vec::new();
-    if is_a {
-        if is_f {
-            result.push(("folder/", ".".to_string()));
-            result.push(("folder/", "..".to_string()));
-        } else {
-            result.push(("folder", ".".to_string()));
-            result.push(("folder", "..".to_string()));
-        }
-    }
-
-    let entries = match fs::read_dir(&dir) {
-        Ok(et) => et,
-        Err(e) => return Err(format!("error to read from =>{} the error: {}" , dir , e)),
-    };
-
-
-    for entry in entries {
-        let entry = match entry {
-            Ok(et) => et,
-            Err(e) => return Err(format!("error {} while reading entry in dir {}", e, dir)),
-        };
-        
-        if !is_a {
-            let help = check_folder_and_file_name(&entry);
-            if !help {
-                continue;
-            }
-        }
-
-        let file_type = match entry.file_type() {
-            Ok(ft) => ft,
-            Err(e) => return Err(format!("error {} getting file_type for {:?}", e, entry.path())),
-        };
-
-
-         let name_file = match entry.file_name().into_string() {
-            Ok(name) => name,
-            Err(e) => return Err(format!(" err {:?} .. to get name of dir inside this => {}" ,e, dir)),
-        };
-
-        let meta = match entry.metadata() {
-            Ok(m) => m,
-            Err(e) => return Err(format!("error {} getting metadata for {:?}", e, entry.path())),
-        };
-        
-        if file_type.is_symlink() { 
-            if is_f { 
-                result.push(("symlink@", name_file.clone()))
-            } else {
-                result.push(("symlink", name_file.clone()))
-            }
-        } else if file_type.is_char_device() {
-            result.push(("character device", name_file.clone()));
-        } else  if file_type.is_block_device() {
-            result.push(("character device",name_file.clone()));
-        } else if file_type.is_fifo() {
-            if is_f {
-                result.push(("is_fifo|",name_file.clone()));
-            } else {
-                result.push(("is_fifo",name_file.clone()));
-            }
-        } else  if file_type.is_socket() {
-            if is_f {
-                result.push(("is_socket=",name_file.clone()));
-            } else {
-                result.push(("is_socket",name_file.clone()));
-            }
-        }
-        if file_type.is_dir() {
-            if is_f {
-                result.push(("folder/",name_file.clone()));
-            } else {
-                result.push(("folder", name_file.clone()));
-            } 
-        } else if file_type.is_file() {
-            let  tp =  if is_f  && meta.permissions().mode() & 0o111 != 0 {
-                "file*"
-            } else {
-                "file"
-            };
-            result.push((tp , name_file));
-        }
-    }
-
-    if result.is_empty() {
-        return Ok("".into());
-    }
-
-    
-    result.sort_by(|a, b| {
-        a.1.trim_start_matches('.').to_ascii_lowercase()
-            .cmp(&b.1.trim_start_matches('.').to_ascii_lowercase())
-    });
- 
-    let mut count = 0;
-    let mut res: Vec<String> = Vec::new();
-    for (i, (g, h)) in result.clone().into_iter().enumerate() {
-        match g {
-            "character device" => {
-                res.push(format!("{}", h.truecolor(160, 82, 45).bold()));
-                count += 1;
-            },
-            "is_fifo|" => {
-                res.push(format!("{}|", h.yellow().bold()));
-                count += 1;
-            },
-            "is_fifo" => {
-                res.push(format!("{}", h.yellow().bold()));
-                count += 1;
-            },
-
-             "is_socket=" => {
-                res.push(format!("{}=", h.purple().bold()));
-                count += 1;
-            },
-            "is_socket" => {
-                res.push(format!("{}", h.purple().bold()));
-                count += 1;
-            },
-
-            "symlink" => {
-                res.push(format!("{}", h.truecolor(0, 255, 255).bold()));
-                count += 1;
-            },
-            "symlink@" => {
-                res.push(format!("{}@", h.truecolor(0, 255, 255).bold()));
-                count += 1;
-            },
-            "folder" => {
-                res.push(format!("{}", h.blue().bold()));
-                count += 1;
-            },
-            "folder/" => {
-                res.push(format!("{}/", h.blue().bold()));
-                count += 1;
-            },
-            "file" => {
-                res.push(format!("{}", h));
-                count += 1;
-            },
-            "file*" => {                
-                res.push(format!("{}*", h));
-                count += 1;
-            },
-            &_ => {}
-        }
-
-        if i == result.len() {
-            break;
-        }
-        if count != 0 && count % 8 == 0 {
-           res.push("\n".to_string());
-           continue;
-        }
-        res.push("  ".to_string());
-    }
-    Ok(res.join("").trim().to_string())
-}
-
 #[derive(Debug, Clone)]
-pub struct Long_Listing {
+pub struct LongListing {
     pub ttype : String,
     pub tperms: String,
     pub nlink: u64,
@@ -197,9 +27,9 @@ pub struct Long_Listing {
 }
 
 
-impl Long_Listing {
-    pub fn new() -> Long_Listing {
-        Long_Listing {
+impl LongListing {
+    pub fn new() -> LongListing {
+        LongListing {
             ttype: String::new(),       
             tperms: String::new(),      
             nlink: 0,
@@ -215,10 +45,8 @@ impl Long_Listing {
         }
     }
 
-    pub fn get_data(self, dir: &Path, is_f: bool) -> std::result::Result< (Long_Listing , u64 ) , String>  {
-
-        let mut data = Long_Listing::new();
-
+    pub fn get_data(self, dir: &Path, is_f: bool) -> std::result::Result< (LongListing , u64 ) , String>  {
+        let mut data = LongListing::new();
         let meta = match dir.metadata() {
             Ok(m) => m,
             Err(e) => return Err(format!("error {} getting metadata for {:?}", e, dir)),
@@ -228,18 +56,11 @@ impl Long_Listing {
             Some(nstr) => nstr.to_string_lossy().to_string(),
             None => String::from(""),
         };
-
         
         let ftype = meta.file_type();
-
-
         let mut just_size = false;
-
-
         let mut ttype: String;
-        
         let mut link: String = String::new();
-
         
         let file_type = if ftype.is_dir() {
             if is_f {
@@ -310,12 +131,8 @@ impl Long_Listing {
             just_size = true;
             "-"
         };
-    
         
         let mode = meta.permissions().mode();
-        
-
-       
         let mut perms = format!(
             "{}{}{}{}{}{}{}{}{}",
             if mode & 0o400 != 0 { "r" } else { "-" }, //  bitwise AND.
@@ -345,7 +162,6 @@ impl Long_Listing {
         perms.pop();
 
         perms.push(sticky_bit);
-        
         data.nlink = meta.nlink();
 
         let uid = meta.uid();
@@ -404,23 +220,23 @@ impl Long_Listing {
         data.just_size = just_size;
         data.ttype = ttype;
         data.name = name;
-        
+        data.link = link;
+
         Ok((data, meta.blocks()))
     }
 }
 
 
 pub fn advanced_ls(is_a: bool, is_f: bool, dir: String , thetype: &str) -> std::result::Result<String, String> {
- 
-    
-    let mut result: Vec<Long_Listing> = Vec::new();
+    let mut result: Vec<LongListing> = Vec::new();
     let mut total = 0;
 
-    let data = Long_Listing::new();
+    let data = LongListing::new();
 
     if is_a {
         let path = Path::new(&dir);
-        let (d , n) = data.clone().get_data(path , is_f)?;
+        let (mut d , n) = data.clone().get_data(path , is_f)?;
+        d.name = ".".to_string();
         result.push(d);
         total += n;
 
@@ -430,34 +246,35 @@ pub fn advanced_ls(is_a: bool, is_f: bool, dir: String , thetype: &str) -> std::
         };
         
         let parent = canonical.parent().unwrap_or(&canonical);
-        let (d , n) = data.clone().get_data(parent , is_f)?;
-
+        let (mut d , n) = data.clone().get_data(parent , is_f)?;
+         d.name = "..".to_string();
         result.push(d);
         total += n;
 
     }
     
     if thetype == "folder" {
-
         let entries = match fs::read_dir(&dir) {
             Ok(et) => et,
             Err(e) => return Err(format!("error {} err to get entries for the dir {}", e, dir)),
         };
     
         for entry in entries {
-            
             let entry = match entry {
                 Ok(et) => et,
                 Err(e) => return Err(format!("error {} while reading entry in dir {}", e, dir)),
             };
             
+            let name_file = match entry.file_name().into_string() {
+                Ok(name) => name,
+                Err(e) => return Err(format!(" err {:?} .. to get name of dir inside this => {}" ,e, dir)),
+            };
+ 
             if !is_a {
-                let help = check_folder_and_file_name(&entry);
-                if !help {
+                if name_file.trim().starts_with('.') {
                     continue;
                 }
             }    
-            
 
             let (d , n) = data.clone().get_data(&entry.path() , is_f)?;
             result.push(d);
@@ -466,19 +283,119 @@ pub fn advanced_ls(is_a: bool, is_f: bool, dir: String , thetype: &str) -> std::
         }    
     } else {
         let path = Path::new(&dir);
-        let (d , n) = data.clone().get_data(path , is_f)?;
+        let (d , _) = data.clone().get_data(path , is_f)?;
         result.push(d);
-        total += n;
     }
 
-    if result.is_empty() {
+    if thetype == "folder" && result.is_empty() {
         return Ok(format!("total {}\n" , 0));
     }
 
-    let res = match  my_print(result) {
+    let res = match  print_advanced_ls(result) {
         Ok(res) => res,
         Err(e) => return Err(format!("error: {}" , e)),
     };
-    
-    Ok(format!("total {}\n" , total/2) + &res.trim())
+
+    if thetype == "folder" {
+        return Ok(format!("total {}\n" , total/2) + &res.trim());
+    }
+    Ok(res.trim().to_string())
+}
+
+
+// handle ls for ls and ls -a -F ....
+pub fn simple_ls(is_a: bool, is_f: bool, dir: String) -> std::result::Result<String, String> {
+    let mut result: Vec<(&str, String)> = Vec::new();
+    if is_a {
+        if is_f {
+            result.push(("folder/", ".".to_string()));
+            result.push(("folder/", "..".to_string()));
+        } else {
+            result.push(("folder", ".".to_string()));
+            result.push(("folder", "..".to_string()));
+        }
+    }
+
+    let entries = match fs::read_dir(&dir) {
+        Ok(et) => et,
+        Err(e) => return Err(format!("error to read from =>{} the error: {}" , dir , e)),
+    };
+
+
+    for entry in entries {
+        let entry = match entry {
+            Ok(et) => et,
+            Err(e) => return Err(format!("error {} while reading entry in dir {}", e, dir)),
+        };
+        
+        let name_file = match entry.file_name().into_string() {
+            Ok(name) => name,
+            Err(e) => return Err(format!(" err {:?} .. to get name of dir inside this => {}" ,e, dir)),
+        };
+
+        if !is_a {
+            if name_file.trim().starts_with('.') {
+                continue;
+            }
+        }
+
+        let file_type = match entry.file_type() {
+            Ok(ft) => ft,
+            Err(e) => return Err(format!("error {} getting file_type for {:?}", e, entry.path())),
+        };
+
+
+        
+
+        let meta = match entry.metadata() {
+            Ok(m) => m,
+            Err(e) => return Err(format!("error {} getting metadata for {:?}", e, entry.path())),
+        };
+        
+        if file_type.is_symlink() { 
+            if is_f { 
+                result.push(("symlink@", name_file.clone()))
+            } else {
+                result.push(("symlink", name_file.clone()))
+            }
+        } else if file_type.is_char_device() {
+            result.push(("character device", name_file.clone()));
+        } else  if file_type.is_block_device() {
+            result.push(("character device",name_file.clone()));
+        } else if file_type.is_fifo() {
+            if is_f {
+                result.push(("is_fifo|",name_file.clone()));
+            } else {
+                result.push(("is_fifo",name_file.clone()));
+            }
+        } else  if file_type.is_socket() {
+            if is_f {
+                result.push(("is_socket=",name_file.clone()));
+            } else {
+                result.push(("is_socket",name_file.clone()));
+            }
+        }
+        if file_type.is_dir() {
+            if is_f {
+                result.push(("folder/",name_file.clone()));
+            } else {
+                result.push(("folder", name_file.clone()));
+            } 
+        } else if file_type.is_file() {
+            let  tp =  if is_f  && meta.permissions().mode() & 0o111 != 0 {
+                "file*"
+            } else {
+                "file"
+            };
+            result.push((tp , name_file));
+        }
+    }
+
+    if result.is_empty() {
+        return Ok("".into());
+    }
+
+    let res = print_simple_ls(result);
+
+    Ok(res.trim().to_string())
 }

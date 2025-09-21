@@ -1,39 +1,33 @@
 use crate::commands::ls::helpers::*;
 use crate::commands::ls::ls_handler::*;
 use std::env;
-use crate::commands::ls::print_ls::*;
 use std::io;
 
 use std::io::{ErrorKind};
 
 pub fn start(args: &[&str]) -> io::Result<()> {
     let (checked_res, is_a, is_f, is_l, _is_simple_ls, mut dirs_for_ls, error_in_args , is_files) = check_the_args(args);
-    
     let mut res: Vec<String> = Vec::new();
-
+    
     if checked_res != "nothing" {
         res.push(checked_res.clone().into());
     }
     
     if checked_res.contains("ls: invalid option") {
-        return Err(io::Error::new(ErrorKind::Other, checked_res + "\n"));
+        return Err(io::Error::new(ErrorKind::Other, checked_res));
     }
-
-    // if !is_a && !is_f && !is_l && !is_simple_ls && dirs_for_ls.len() == 0 {
-    //     res.push(checked_res.clone().into());
-    // }
 
     let origine_dir: String;
 
     let cwd = match env::current_dir() {
         Ok(data) => data,
-        Err(_) => {return Err(io::Error::new(ErrorKind::Other, "error to get current_dir in start.rs".to_string() + "\n"))},
+        Err(_) => {return Err(io::Error::new(ErrorKind::Other, "error to get current_dir in start.rs".to_string()))},
     };
 
     if let Some(s) = cwd.to_str() {
         origine_dir = s.to_string();
     } else {
-        return Err(io::Error::new(ErrorKind::Other, "Invalid UTF-8 in path\n"));
+        return Err(io::Error::new(ErrorKind::Other, "Invalid UTF-8 in path"));
     }
 
     if dirs_for_ls.len() == 0 && error_in_args && is_files.is_empty() {
@@ -45,20 +39,17 @@ pub fn start(args: &[&str]) -> io::Result<()> {
         dirs_for_ls.push(origine_dir);
     }
 
-    
-
     if !is_files.is_empty() {
         if is_l {
             for v in is_files.clone() {
-                let _ = match advanced_ls(is_a, is_f, v.to_string() , "folder") {
-                    Ok(data) => res.push(data.trim().to_string()),
-                    Err(e) => res.push(format!("{}" , e)),
+                let data = match advanced_ls(is_a, is_f, v.to_string() , "file") {
+                    Ok(data) => data,
+                    Err(_) => "".to_string(),
                 };
+                res.push(data);
             }
-        
         } else {
             res.push(is_files.join(" "));
-            res.push("\n".to_string());
         }
         
     }
@@ -85,20 +76,19 @@ pub fn start(args: &[&str]) -> io::Result<()> {
                 }
 
             } else {
-                let _ = match simple_ls(is_a, is_f, i.to_string()) {
-                    Ok(data) => res.push(data.trim().to_string()),
-                    Err(e) => res.push(format!("{}" , e)),
+                let data = match simple_ls(is_a, is_f, i.to_string()) {
+                    Ok(data) => data,
+                    Err(_) => "".to_string(),
                 };
+                res.push(data);
 
                 if dirs_for_ls.len() > 1 && indx != dirs_for_ls.len() -1 {
                     res.push("\n".to_string());
                 }
-
             }
             res.push("\n".to_string());
         }
     }
-
 
     let checker = res.clone().into_iter().all(|s| s.trim().is_empty() );
     if checker {
@@ -107,11 +97,8 @@ pub fn start(args: &[&str]) -> io::Result<()> {
     
     if res.is_empty()  || res.len() == 0 {
         return Ok(());
-    } else {
-        print!("{}" , res.join(""));
     }
-
-    println!("{:?}",  res.join(""));
+    println!("{}" , res.join("").trim());
     Ok(())
 }
 
