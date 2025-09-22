@@ -108,14 +108,21 @@ pub fn print_advanced_ls(mut res: Vec<LongListing>) -> Result<String, String> {
                         },
                 size9 = result_size.size_name,
             );
-
-           
            the_data.push_str(&name);
-
         } else if i.ttype == "symlink" {
+            let tlink: ColoredString; 
+            if i.typelink  == "socket" {
+                tlink = i.link.purple().bold()
+            } else if i.typelink == "symlink" || i.typelink  == "fifo" || i.typelink  == "b_or_c" {
+                tlink = i.link.yellow().bold()
+            } else if  i.typelink  == "folder" {
+                tlink = i.link.blue().bold()
+            } else  {
+                tlink = i.link.white();
+            }
             let name  = format!( "{name:<size9$}",
                 name = format!("{} -> {}",i.name.truecolor(72, 209, 204).bold() , 
-                if i.link.len() != 0 {i.link.yellow()} else {"".to_string().white()}),
+                if i.link.len() != 0 { tlink } else {"".to_string().white()}),
                 size9 = result_size.size_name,);
          
             the_data.push_str(&name);
@@ -126,10 +133,7 @@ pub fn print_advanced_ls(mut res: Vec<LongListing>) -> Result<String, String> {
             );
            the_data.push_str(&name);
         } else if i.ttype == "socket"  {
-            let name  = format!( "{name:<size9$}",
-                name = format!("{} -> {}",i.name.truecolor(72, 209, 204).bold() , 
-                if i.link.len() != 0 {i.link.purple().bold()} else {"".to_string().white()}),
-                size9 = result_size.size_name,);
+            let name  = format!("{name:<size9$}", name = i.name.purple().bold(), size9 = result_size.size_name,);
             the_data.push_str(&name);            
         } else if i.ttype == "regular_file" || i.ttype == "regular_file*"{
             let mut name  = format!(

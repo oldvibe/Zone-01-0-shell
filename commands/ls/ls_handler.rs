@@ -23,6 +23,7 @@ pub struct LongListing {
     pub name: String,
     pub just_size: bool,
     pub link:String,
+    pub typelink: String,
     
 }
 
@@ -42,6 +43,7 @@ impl LongListing {
             name: String::new(),        
             just_size: false,  
             link: String::new(),
+            typelink: String::new(),
         }
     }
 
@@ -78,17 +80,30 @@ impl LongListing {
             ttype = "symlink".to_string();
             just_size = true;
             if is_f && !link.is_empty() {
-                if let Ok(meta) = fs::metadata(&link) {
+                if let Ok(meta) = fs::symlink_metadata(&link) {
                     let file_type = meta.file_type();
                     if file_type.is_dir() {
                         link.push('/');
+                        data.typelink = "folder".to_string();
                     } else if file_type.is_file() && meta.permissions().mode() & 0o111 != 0 {
                         link.push('*');
+                        data.typelink = "file".to_string();
                     } else if file_type.is_socket() {
                         link.push('=');
+                        data.typelink = "socket".to_string();
                     } else if file_type.is_fifo() {
                         link.push('|');
-                    }
+                        data.typelink = "fifo".to_string();
+                    } else  if file_type.is_symlink() { 
+                        data.typelink = "symlink".to_string();
+                    } else if  file_type.is_block_device() || file_type.is_char_device() {
+                        data.typelink = "b_or_c".to_string();
+                    } else {
+                        data.typelink = "file".to_string();
+                    } 
+                }
+                if data.typelink.is_empty() {
+                    data.typelink = "b_or_c".to_string();
                 }
             }
             "l"
