@@ -47,7 +47,7 @@ impl LongListing {
 
     pub fn get_data(self, dir: &Path, is_f: bool) -> std::result::Result< (LongListing , u64 ) , String>  {
         let mut data = LongListing::new();
-        let meta = match dir.metadata() {
+        let meta = match dir.symlink_metadata() {
             Ok(m) => m,
             Err(e) => return Err(format!("error {} getting metadata for {:?}", e, dir)),
         };
@@ -218,7 +218,7 @@ impl LongListing {
         }
 
         data.just_size = just_size;
-        data.ttype = ttype;
+        data.ttype = ttype.clone();
         data.name = name;
         data.link = link;
 
