@@ -1,7 +1,7 @@
 use std::env;
 use std::fs;
 use std::io::{self, Error, ErrorKind};
-use std::path::{Path, PathBuf};
+use std::path::{PathBuf};
 
 /// Change Directory (`cd`) implemented like Bash
 pub fn cd(args: &[&str]) -> io::Result<()> {
