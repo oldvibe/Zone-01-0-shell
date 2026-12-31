@@ -1,58 +1,51 @@
-<h2 align="center">the-rust-minishell 🦀</h2>
+# 0-Shell | Rust Minishell
 
-A lightweight terminal shell implementation in Rust with basic Unix-like commands.
+A lightweight Unix-like shell implemented in Rust. The project explores interactive input, command parsing and filesystem operations through a set of built-in commands instead of delegating every command to an external executable.
 
-## Features
+## Development status
 
-- Basic shell commands (`cd`, `echo`, `pwd`, etc.)
-- Colored terminal output
-- Simple error handling
-- Cross-platform support
+This version is a learning prototype. The current source contains an incomplete history-handling statement in `main.rs` (`rl.add_history`), which must be resolved before the shell can build successfully. The instructions below describe the intended build command.
 
-## Project Structure
+## Build and run
 
-```
-minishell/
-├── Cargo.lock      # Dependencies versions
-├── Cargo.toml      # Rust project config
-├── main.rs         # Shell entry point
-└── commands/
-    └── mod.rs      # Command implementations
-```
+Requires a Unix-like environment, Rust (edition 2021) and Cargo. The original README specified Rust 1.75+; dependency resolution can require a newer toolchain.
 
-## Installation
-
-1. Clone the repository:
 ```bash
-git clone https://github.com/sadiqui/the-rust-minishell.git
-# or git clone https://learn.zone01oujda.ma/git/asadiqui/0-shell
-cd the-rust-minishell
-# or cd 0-shell
-```
-
-2. Build and run:
-```bash
+git clone https://github.com/oldvibe/Zone-01-0-shell.git
+cd Zone-01-0-shell
+cargo check
 cargo run
 ```
 
-## Available Commands
+Historical project links: [the-rust-minishell](https://github.com/sadiqui/the-rust-minishell) and [Zone01 source](https://learn.zone01oujda.ma/git/asadiqui/0-shell).
 
-- `cd [dir]` - Change directory
-- `pwd` - Show current directory
-- `cat [file]` - Display file contents
-- `cp [src] [dst]` - Copy file from src to dst
-- `echo [text]` - Print text
-- `clear` - Clear screen
-- `help` - Show commands
-- `exit` - Exit shell
+## Built-in commands
 
-## Dependencies
+| Command | Purpose |
+| --- | --- |
+| `pwd`, `cd` | Inspect and change the working directory |
+| `ls` | List directory contents |
+| `cat`, `echo` | Print file contents or text |
+| `mkdir`, `cp`, `mv`, `rm` | Create, copy, move and remove filesystem entries |
+| `clear`, `help`, `exit` | Control the interactive shell |
 
-- Rust 1.75+
-- `colored` (for colored output)
-- `ctrlc` (for Ctrl+C handling)
-- `dirs` (for home directory detection)
+## Architecture
 
-## License
+```mermaid
+flowchart LR
+    A[Rustyline input] --> B[Command parser]
+    B -->|Incomplete| A
+    B -->|Complete| C[Command map]
+    C --> D[Built-in command]
+    D --> E[Output or error]
+```
 
-Open-sourced under [The MIT License](https://opensource.org/license/mit).  
+- [main.rs](main.rs) contains the prompt loop, parser, quote tracking and command dispatch.
+- [commands/](commands/) contains individual filesystem commands and shared terminal operations.
+- [Cargo.toml](Cargo.toml) declares the executable and dependencies, including `rustyline`, `colored`, `dirs`, `chrono` and `users`.
+
+The implementation is scoped to its registered built-ins. It is not a full POSIX shell and does not implement arbitrary external commands, pipelines or full shell expansion.
+
+## License and attribution
+
+The original README identifies this project as open source under the [MIT License](https://opensource.org/license/mit). The original project links and Git contributor history are preserved. No separate license file was found in this revision.
